@@ -88,11 +88,17 @@ public class SignatureVerificationImageDataProvider {
                 BufferedImage image = new BufferedImage(640, 240, BufferedImage.TYPE_INT_RGB);
                 Graphics2D graphics = image.createGraphics();
                 graphics.setColor(Color.WHITE); graphics.fillRect(0, 0, image.getWidth(), image.getHeight());
-                graphics.setColor(i % 2 == 0 ? new Color(20, 55, 150) : new Color(15, 95, 55));
+                graphics.setColor(new Color(20, 55, 150));
                 graphics.setStroke(new BasicStroke(7));
-                graphics.drawArc(80, 65, 180, 90, 20, 290);
-                graphics.drawLine(250, 145, 535, 105);
-                graphics.drawLine(250, 160, 545, 160);
+                if (i % 2 == 0) {
+                    graphics.drawOval(70, 55, 210, 125);
+                    graphics.drawArc(210, 35, 180, 150, 250, 230);
+                    graphics.drawLine(315, 165, 560, 70);
+                } else {
+                    graphics.drawArc(80, 65, 180, 90, 20, 290);
+                    graphics.drawLine(250, 145, 535, 105);
+                    graphics.drawLine(250, 160, 545, 160);
+                }
                 graphics.dispose();
                 ImageIO.write(image, "png", file.toFile());
             }

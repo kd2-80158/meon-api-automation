@@ -37,6 +37,9 @@ public final class SignatureVerificationImageAssertions {
             Data data=body.getData();check.assertTrue(Boolean.valueOf(expectedMatch).equals(data.getMatch()),Severity.HIGH,scenario+": expected is_match="+expectedMatch);
             check.assertEquals(data.getDecision(),expectedMatch?"MATCH":"NO_MATCH",Severity.HIGH,scenario+": expected decision");
             if(exact&&data.getMatchingScore()!=null)check.assertTrue(data.getMatchingScore()>=99,Severity.HIGH,scenario+": identical image score near 100");
+            if(scenario.endsWith("_CROP_BACKGROUND") && data.getMatchingScore()!=null)
+                check.assertTrue(data.getMatchingScore() < 100, Severity.HIGH,
+                        scenario+": cropped/adulterated image must not receive a perfect 100 score");
         }
         // Common checks also capture their own evidence; retain image-pair context for this invocation.
         result.setAttribute("evidence",evidence);
