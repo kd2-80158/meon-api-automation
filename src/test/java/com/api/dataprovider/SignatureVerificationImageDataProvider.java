@@ -59,9 +59,18 @@ public class SignatureVerificationImageDataProvider {
      */
     private static Path configuredRoot() {
         String configured = System.getProperty("signature.samples.dir");
-        if (configured == null || configured.trim().isEmpty()) return null;
-        Path root = Paths.get(configured).toAbsolutePath().normalize();
-        return Files.isDirectory(root) && Files.isRegularFile(root.resolve("scenarios.json")) ? root : null;
+        if (configured != null && !configured.trim().isEmpty()) {
+            Path root = Paths.get(configured).toAbsolutePath().normalize();
+            if (Files.isDirectory(root) && Files.isRegularFile(root.resolve("scenarios.json"))) return root;
+        }
+        Path[] conventionalRoots = {
+            Paths.get("src/test/resources/testdata/signatureVerification"),
+            Paths.get("src/main/resources/testdata/signatureVerification")
+        };
+        for (Path root : conventionalRoots) {
+            if (Files.isDirectory(root) && Files.isRegularFile(root.resolve("scenarios.json"))) return root;
+        }
+        return null;
     }
 
     /**
