@@ -49,6 +49,9 @@ public class SignatureVerificationImageDataProvider {
                 cases.add(new Object[]{id+"_"+kind,candidate,reference,variant.get("expected_match").getAsBoolean(),threshold,kind.equals("EXACT")});
             }
         }
+        String filter = System.getProperty("signature.scenario.filter", "").trim();
+        if (!filter.isEmpty()) cases.removeIf(row -> !filter.equals(row[0]));
+        if (cases.isEmpty()) throw new IllegalArgumentException("No signature scenarios matched filter: " + filter);
         return cases.toArray(new Object[0][]);
     }
 

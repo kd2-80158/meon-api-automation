@@ -29,6 +29,10 @@
     {
       "id": "sample_07",
       "file": "MARY SIGN.jpeg_cropped.jpeg"
+    },
+    {
+      "id": "crop_sample_01",
+      "file": "crop-background-source.png"
     }
   ],
   "variations": [
