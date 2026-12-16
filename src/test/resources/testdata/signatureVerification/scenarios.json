@@ -1,0 +1,64 @@
+{
+  "threshold": 75.0,
+  "expectation_note": "Synthetic same-source transformations should MATCH at the configured threshold; distinct supplied signature images should NO_MATCH. Expectations are QA robustness targets, not a calibrated accuracy guarantee. Cropping protects dark foreground; no deliberate stroke removal.",
+  "sources": [
+    {
+      "id": "sample_01",
+      "file": "NAWAZ SIGN.jpeg"
+    },
+    {
+      "id": "sample_02",
+      "file": "pallavi sign.jpg"
+    },
+    {
+      "id": "sample_03",
+      "file": "signature_upload.png"
+    },
+    {
+      "id": "sample_04",
+      "file": "IMG_20261008_165139.jpg"
+    },
+    {
+      "id": "sample_05",
+      "file": "Diya sign.jpeg"
+    },
+    {
+      "id": "sample_06",
+      "file": "signature.png"
+    },
+    {
+      "id": "sample_07",
+      "file": "MARY SIGN.jpeg_cropped.jpeg"
+    }
+  ],
+  "variations": [
+    {
+      "kind": "EXACT",
+      "expected_match": true
+    },
+    {
+      "kind": "DIFFERENT",
+      "expected_match": false
+    },
+    {
+      "kind": "ROTATE_15",
+      "expected_match": true
+    },
+    {
+      "kind": "ROTATE_90",
+      "expected_match": true
+    },
+    {
+      "kind": "DIM_LIGHT",
+      "expected_match": true
+    },
+    {
+      "kind": "BRIGHT_LIGHT",
+      "expected_match": true
+    },
+    {
+      "kind": "CROP_BACKGROUND",
+      "expected_match": true
+    }
+  ]
+}
