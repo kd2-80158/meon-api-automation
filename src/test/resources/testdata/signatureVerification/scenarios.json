@@ -64,5 +64,13 @@
       "kind": "CROP_BACKGROUND",
       "expected_match": false
     }
+  ],
+  "special_pairs": [
+    {
+      "id": "CROP_REFERENCE_FULL_CANDIDATE",
+      "candidate": "full-candidate-signature.jpeg",
+      "reference": "crop-background-source.png",
+      "expected_match": true
+    }
   ]
 }

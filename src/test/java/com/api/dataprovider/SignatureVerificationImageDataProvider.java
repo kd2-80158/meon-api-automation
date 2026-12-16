@@ -49,6 +49,15 @@ public class SignatureVerificationImageDataProvider {
                 cases.add(new Object[]{id+"_"+kind,candidate,reference,variant.get("expected_match").getAsBoolean(),threshold,kind.equals("EXACT")});
             }
         }
+        if (manifest.has("special_pairs")) {
+            for (JsonElement element : manifest.getAsJsonArray("special_pairs")) {
+                JsonObject pair = element.getAsJsonObject();
+                File candidate = readable(configuredRoot.resolve("originals").resolve(pair.get("candidate").getAsString()));
+                File reference = readable(configuredRoot.resolve("originals").resolve(pair.get("reference").getAsString()));
+                cases.add(new Object[]{pair.get("id").getAsString(), candidate, reference,
+                        pair.get("expected_match").getAsBoolean(), threshold, false});
+            }
+        }
         String filter = System.getProperty("signature.scenario.filter", "").trim();
         if (!filter.isEmpty()) cases.removeIf(row -> !filter.equals(row[0]));
         if (cases.isEmpty()) throw new IllegalArgumentException("No signature scenarios matched filter: " + filter);
