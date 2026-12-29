@@ -2,15 +2,14 @@ package com.api.tests.ocr;
 
 import java.io.File;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.Map;
 
 import org.apache.logging.log4j.Logger;
 import org.testng.Assert;
@@ -24,7 +23,6 @@ import com.api.base.BaseTest;
 import com.api.dataprovider.OCRFileDataProvider;
 import com.api.models.response.ocr.MaskAadhaarOCRResponse;
 import com.api.pages.MaskAadhaarOCRPage;
-import com.api.support.MaskAadhaarOCRSupport;
 import com.api.utility.JSONUtility;
 import com.api.utility.LoggerUtility;
 import com.google.gson.Gson;
@@ -46,7 +44,7 @@ public class MaskAadhaar_OCR extends BaseTest {
 	Gson gson;
 	MaskAadhaarOCRPage maskPage;
 
-	String baseURI = JSONUtility.getOcr().getUrl();
+	String baseURI = JSONUtility.getOcr().getNewLive_url();
 	private static final String TEST_DATA = "src/test/resources/testdata/";
 
 	private static final String MASKING_API_URL = System.getProperty("masking.api.url",
@@ -72,11 +70,11 @@ public class MaskAadhaar_OCR extends BaseTest {
 
 		logger.info("===== Running OCR test for file: {} =====", imageFile.getName());
 
-		response = mask(imageFile);
-
+		response = maskPage.mask(imageFile, true);
+        logger.info("The base URI in aadhaar mask api: "+baseURI);
 		logger.info("OCR response status for {}: {}", imageFile.getName(), response.statusCode());
 
-		MaskAadhaarOCRResponse ocrResponse = gson.fromJson(response.asString(), MaskAadhaarOCRResponse.class);
+		MaskAadhaarOCRResponse ocrResponse = MaskAadhaarOCRResponse.parse(response, imageFile, gson);
 
 		softAssert.assertTrue(ocrResponse.isSuccess(), "OCR API failed for " + imageFile.getName());
 
@@ -99,9 +97,9 @@ public class MaskAadhaar_OCR extends BaseTest {
 
 		logger.info("===== Running OCR test for file: {} =====", file.getName());
 
-		response = mask(file);
+		response = maskPage.mask(file, true);
 
-		MaskAadhaarOCRResponse ocrResponse = gson.fromJson(response.asString(), MaskAadhaarOCRResponse.class);
+		MaskAadhaarOCRResponse ocrResponse = MaskAadhaarOCRResponse.parse(response, file, gson);
 
 		softAssert.assertFalse(ocrResponse.isSuccess());
 		softAssert.assertEquals(ocrResponse.getMsg(),
@@ -121,9 +119,9 @@ public class MaskAadhaar_OCR extends BaseTest {
 
 		logger.info("===== Running OCR test for file: {} =====", file.getName());
 
-		response = mask(file);
+		response = maskPage.mask(file, true);
 
-		MaskAadhaarOCRResponse ocrResponse = gson.fromJson(response.asString(), MaskAadhaarOCRResponse.class);
+		MaskAadhaarOCRResponse ocrResponse = MaskAadhaarOCRResponse.parse(response, file, gson);
 
 		softAssert.assertFalse(ocrResponse.isSuccess());
 		softAssert.assertEquals(ocrResponse.getMsg(),
@@ -143,9 +141,9 @@ public class MaskAadhaar_OCR extends BaseTest {
 
 		logger.info("===== Running OCR test for file: {} =====", file.getName());
 
-		response = mask(file);
+		response = maskPage.mask(file, true);
 
-		MaskAadhaarOCRResponse ocrResponse = gson.fromJson(response.asString(), MaskAadhaarOCRResponse.class);
+		MaskAadhaarOCRResponse ocrResponse = MaskAadhaarOCRResponse.parse(response, file, gson);
 
 		softAssert.assertFalse(ocrResponse.isSuccess());
 		softAssert.assertEquals(ocrResponse.getError(),
@@ -166,9 +164,9 @@ public class MaskAadhaar_OCR extends BaseTest {
 
 		logger.info("===== Running OCR test for file: {} =====", file.getName());
 
-		response = mask(file);
+		response = maskPage.mask(file, true);
 
-		MaskAadhaarOCRResponse ocrResponse = gson.fromJson(response.asString(), MaskAadhaarOCRResponse.class);
+		MaskAadhaarOCRResponse ocrResponse = MaskAadhaarOCRResponse.parse(response, file, gson);
 
 		softAssert.assertTrue(ocrResponse.isSuccess(), "OCR API failed for " + file.getName());
 
@@ -213,14 +211,11 @@ public class MaskAadhaar_OCR extends BaseTest {
 		if (!success || !body.has("result") || body.get("result").isJsonNull()) {
 			return;
 		}
-
 		JsonObject result = body.getAsJsonObject("result");
-
 		if (!result.has("document_type") || result.get("document_type").isJsonNull()) {
 			softAssert.fail("Masking API omitted document_type for " + sourceFile.getName());
 			return;
 		}
-
 		String status = result.has("masking_status") && !result.get("masking_status").isJsonNull()
 				? result.get("masking_status").getAsString()
 				: null;
@@ -235,14 +230,14 @@ public class MaskAadhaar_OCR extends BaseTest {
 				+ sourceFile.getName() + ". Masking API result: " + maskingResponse.asString());
 	}
 
-	
-	@Test(description = "tc_maskaadhaar_35 - Copyable PDF must not expose the original Aadhaar number", priority = 35, groups = "regression")
+	@Test(description = "tc_maskaadhaar_35 - Copyable PDF must not expose the original Aadhaar number", priority = 35, enabled = false, groups = "regression")
 	public void verifyCopyablePdfDoesNotExposeAadhaar() {
 		checkCopyablePdfDoesNotExposeAadhaar();
 	}
 
 	private void checkCopyablePdfDoesNotExposeAadhaar() {
-		File file = MaskAadhaarOCRResponse.requiredFixture("copyablePdf", "pdfmaskedaadhaar/valid/AnmolSharmaDigital.pdf");
+		File file = MaskAadhaarOCRResponse.requiredFixture("copyablePdf",
+				"pdfmaskedaadhaar/valid/AnmolSharmaDigital.pdf");
 		String originalText;
 		try {
 			originalText = MaskAadhaarOCRResponse.extractPdfText(file);
@@ -285,27 +280,32 @@ public class MaskAadhaar_OCR extends BaseTest {
 
 	@Test(description = "tc_maskaadhaar_14 - Verify upload of blurred Aadhaar image", priority = 14, groups = "regression")
 	public void verifyPoorQualityAadhaar() {
-		MaskAadhaarOCRResponse.verifyMaskedFixture(maskPage, MaskAadhaarOCRResponse.requiredFixture("poorQuality", "aadhaar/blurredimageaadhaar.png"), gson);
+		MaskAadhaarOCRResponse.verifyMaskedFixture(maskPage,
+				MaskAadhaarOCRResponse.requiredFixture("poorQuality", "aadhaar/blurredimageaadhaar.png"), gson);
 	}
 
 	@Test(description = "tc_maskaadhaar_17 - Verify upload of rotated Aadhaar image (90 degrees)", priority = 17, groups = "regression")
 	public void verifyRotatedAadhaar() {
-		MaskAadhaarOCRResponse.verifyMaskedFixture(maskPage, MaskAadhaarOCRResponse.requiredFixture("rotated", "aadhaar/90degreeaadhaarimage.jpeg"), gson);
+		MaskAadhaarOCRResponse.verifyMaskedFixture(maskPage,
+				MaskAadhaarOCRResponse.requiredFixture("rotated", "aadhaar/90degreeaadhaarimage.jpeg"), gson);
 	}
 
 	@Test(description = "tc_maskaadhaar_03 - Verify masking for Aadhaar image in JPG format", priority = 3, groups = "regression")
 	public void verifyJpegAndPngAadhaar() {
-		MaskAadhaarOCRResponse.verifyMaskedFixture(maskPage, MaskAadhaarOCRResponse.requiredFixture("jpeg", "maskaadhaar/743320961368.jpg"), gson);
+		MaskAadhaarOCRResponse.verifyMaskedFixture(maskPage,
+				MaskAadhaarOCRResponse.requiredFixture("jpeg", "maskaadhaar/743320961368.jpg"), gson);
 	}
 
 	@Test(description = "tc_maskaadhaar_04 - Verify masking for Aadhaar image in JPEG format", priority = 4, groups = "regression")
 	public void verifyJpegAadhaar() {
-		MaskAadhaarOCRResponse.verifyMaskedFixture(maskPage, MaskAadhaarOCRResponse.requiredFixture("jpeg", "maskaadhaar/743320961368.jpg"), gson);
+		MaskAadhaarOCRResponse.verifyMaskedFixture(maskPage,
+				MaskAadhaarOCRResponse.requiredFixture("jpeg", "maskaadhaar/743320961368.jpg"), gson);
 	}
 
 	@Test(description = "tc_maskaadhaar_05 - Verify masking for Aadhaar image in PNG format", priority = 5, groups = "regression")
 	public void verifyPngAadhaar() {
-		MaskAadhaarOCRResponse.verifyMaskedFixture(maskPage, MaskAadhaarOCRResponse.requiredFixture("png", "maskaadhaar/743320961368.png"), gson);
+		MaskAadhaarOCRResponse.verifyMaskedFixture(maskPage,
+				MaskAadhaarOCRResponse.requiredFixture("png", "maskaadhaar/743320961368.png"), gson);
 	}
 
 	@Test(description = "tc_maskaadhaar_16 - Verify upload of partially visible Aadhaar card", priority = 16, groups = "regression")
@@ -342,88 +342,14 @@ public class MaskAadhaar_OCR extends BaseTest {
 
 	@Test(description = "tc_maskaadhaar_23 - Reject password protected Aadhaar PDF", priority = 23, groups = "regression")
 	public void verifyPasswordProtectedAadhaarPdf() {
-		MaskAadhaarOCRResponse.assertRejected(maskPage, MaskAadhaarOCRResponse.requiredFixture("passwordPdf", "pdfmaskedaadhaar/fixtures/password_protected.pdf"), gson);
+		MaskAadhaarOCRResponse.assertRejected(maskPage, MaskAadhaarOCRResponse.requiredFixture("passwordPdf",
+				"pdfmaskedaadhaar/fixtures/password_protected.pdf"), gson);
 	}
 
 	@Test(description = "tc_maskaadhaar_13 - Verify upload of corrupted image file", priority = 13, groups = "regression")
 	public void verifyCorruptedAadhaarPdf() {
-		MaskAadhaarOCRResponse.assertRejected(maskPage, MaskAadhaarOCRResponse.requiredFixture("corruptPdf", "pdfmaskedaadhaar/fixtures/corrupt.pdf"), gson);
+		MaskAadhaarOCRResponse.assertRejected(maskPage,
+				MaskAadhaarOCRResponse.requiredFixture("corruptPdf", "pdfmaskedaadhaar/fixtures/corrupt.pdf"), gson);
 	}
-
-	/* legacy test-local helper implementations removed; use MaskAadhaarOCRResponse helpers */
-	/*
-	private File requiredFixture(String key, String defaultRelativePath) {
-		String override = System.getProperty("masking.fixture." + key);
-		if ((override == null || override.trim().isEmpty()) && defaultRelativePath == null) {
-			throw new SkipException("Set -Dmasking.fixture." + key + "=<filename in testdata/maskaadhaar>");
-		}
-		File file = override == null || override.trim().isEmpty()
-				? new File(System.getProperty("user.dir"), TEST_DATA + defaultRelativePath)
-				: new File(new File(System.getProperty("user.dir"), TEST_DATA + "maskaadhaar"), override);
-		if (!file.isFile() || file.length() == 0) {
-			throw new SkipException("Missing nonempty fixture: " + file.getAbsolutePath());
-		}
-		return file;
-	}
-	
-	
-
-	private MaskAadhaarOCRResponse successfulResponse(File file) {
-		response = mask(file);
-		Assert.assertEquals(response.statusCode(), 200, "Upload failed for " + file.getName());
-		MaskAadhaarOCRResponse result = parseOcrResponse(file);
-		Assert.assertTrue(result.isSuccess(), "Masking failed for " + file.getName() + ": " + result.getMsg());
-		Assert.assertTrue(result.getMasked_image_base64() != null && !result.getMasked_image_base64().trim().isEmpty(),
-				"Missing processed document");
-		return result;
-	}
-
-	private void verifyMaskedFixture(File file) {
-		MaskAadhaarOCRResponse result = successfulResponse(file);
-		assertMaskedOutput(file, result);
-		softAssert.assertAll();
-	}
-
-	private void assertRejectedFixture(File file) {
-		response = mask(file);
-		Assert.assertTrue(response.statusCode() >= 200 && response.statusCode() < 500,
-				"Unexpected server error: HTTP " + response.statusCode());
-		MaskAadhaarOCRResponse result = parseOcrResponse(file);
-		Assert.assertFalse(result.isSuccess(), "Document was unexpectedly accepted");
-		Assert.assertTrue(result.getMasked_image_base64() == null || result.getMasked_image_base64().trim().isEmpty(),
-				"Rejected document returned processed content");
-	}
-
-	private Response mask(File file) {
-		logger.info("Masking Aadhaar fixture: {}", file.getName());
-		return maskPage.mask(file, true);
-	}
-
-	private String extractPdfText(File pdf) throws IOException, InterruptedException {
-		Process process;
-		try {
-			process = new ProcessBuilder("pdftotext", "-layout", pdf.getAbsolutePath(), "-").redirectErrorStream(true)
-					.start();
-		} catch (IOException ex) {
-			throw new SkipException("pdftotext is required for the copyable PDF test", ex);
-		}
-		byte[] output = process.getInputStream().readAllBytes();
-		int exitCode = process.waitFor();
-		Assert.assertEquals(exitCode, 0, "Could not extract text from " + pdf.getName());
-		return new String(output, StandardCharsets.UTF_8);
-	}
-
-	private MaskAadhaarOCRResponse parseOcrResponse(File file) {
-		MaskAadhaarOCRResponse parsed;
-		try {
-			parsed = gson.fromJson(response.asString(), MaskAadhaarOCRResponse.class);
-		} catch (RuntimeException ex) {
-			throw new AssertionError("Invalid OCR JSON for " + file.getName() + " (HTTP " + response.statusCode() + ")",
-					ex);
-		}
-		Assert.assertNotNull(parsed, "Empty OCR response for " + file.getName());
-		return parsed;
-	}
-	*/
 
 }

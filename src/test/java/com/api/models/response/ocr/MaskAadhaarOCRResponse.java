@@ -22,8 +22,17 @@ public class MaskAadhaarOCRResponse {
 	}
 
 	public static MaskAadhaarOCRResponse parse(Response response, File file, com.google.gson.Gson gson) {
-		try { MaskAadhaarOCRResponse parsed = gson.fromJson(response.asString(), MaskAadhaarOCRResponse.class);
+		String payload = response == null ? "" : response.asString();
+		try {
+			if (payload == null || payload.trim().isEmpty())
+				throw new AssertionError("Empty OCR response for " + file.getName());
+			String trimmed = payload.trim();
+			if (!trimmed.startsWith("{"))
+				throw new AssertionError("OCR endpoint returned non-JSON content for " + file.getName()
+						+ " (HTTP " + response.statusCode() + "): " + trimmed.substring(0, Math.min(200, trimmed.length())));
+			MaskAadhaarOCRResponse parsed = gson.fromJson(trimmed, MaskAadhaarOCRResponse.class);
 			Assert.assertNotNull(parsed, "Empty OCR response for " + file.getName()); return parsed;
+		} catch (AssertionError ex) { throw ex;
 		} catch (RuntimeException ex) { throw new AssertionError("Invalid OCR JSON for " + file.getName() + " (HTTP " + response.statusCode() + ")", ex); }
 	}
 
