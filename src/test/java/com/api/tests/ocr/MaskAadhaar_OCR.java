@@ -24,6 +24,7 @@ import com.api.base.BaseTest;
 import com.api.dataprovider.OCRFileDataProvider;
 import com.api.models.response.ocr.MaskAadhaarOCRResponse;
 import com.api.pages.MaskAadhaarOCRPage;
+import com.api.support.MaskAadhaarOCRSupport;
 import com.api.utility.JSONUtility;
 import com.api.utility.LoggerUtility;
 import com.google.gson.Gson;
@@ -241,10 +242,10 @@ public class MaskAadhaar_OCR extends BaseTest {
 	}
 
 	private void checkCopyablePdfDoesNotExposeAadhaar() {
-		File file = requiredFixture("copyablePdf", "pdfmaskedaadhaar/valid/AnmolSharmaDigital.pdf");
+		File file = MaskAadhaarOCRSupport.requiredFixture("copyablePdf", "pdfmaskedaadhaar/valid/AnmolSharmaDigital.pdf");
 		String originalText;
 		try {
-			originalText = extractPdfText(file);
+			originalText = MaskAadhaarOCRSupport.extractPdfText(file);
 		} catch (IOException | InterruptedException ex) {
 			throw new AssertionError("Could not inspect the selectable text in " + file.getName(), ex);
 		}
