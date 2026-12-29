@@ -136,6 +136,7 @@ public class TestListener implements ITestListener {
 			ExtentTest test = getOrCreateExtentTest(result);
 
 			test.log(Status.PASS, testName + " PASSED");
+			attachResultEvidence(result, test, "PASSED");
 
 			logExecutionTime(result, test);
 
@@ -165,6 +166,7 @@ public class TestListener implements ITestListener {
 			ExtentTest test = getOrCreateExtentTest(result);
 
 			test.log(Status.FAIL, testName + " FAILED");
+			attachResultEvidence(result, test, "FAILED");
 
 			Throwable throwable = result.getThrowable();
 
@@ -206,6 +208,7 @@ public class TestListener implements ITestListener {
 			ExtentTest test = getOrCreateExtentTest(result);
 
 			test.log(Status.SKIP, testName + " SKIPPED");
+			attachResultEvidence(result, test, "SKIPPED");
 
 			Throwable throwable = result.getThrowable();
 
@@ -221,6 +224,17 @@ public class TestListener implements ITestListener {
 		} finally {
 
 			ExtentReporterUtility.clearCurrentTest();
+		}
+	}
+
+	private void attachResultEvidence(ITestResult result, ExtentTest test, String status) {
+		if (result.getAttribute("resultEvidenceAttached") != null) return;
+		File screenshot = com.api.utility.TestEvidenceScreenshot.capture(result, status);
+		if (screenshot != null) {
+			ExtentReporterUtility.addImageToReport(test, "Result evidence - " + status, screenshot.getAbsolutePath());
+			result.setAttribute("resultEvidenceAttached", Boolean.TRUE);
+		} else {
+			test.warning("Mandatory result evidence screenshot could not be generated");
 		}
 	}
 
