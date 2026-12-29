@@ -1,12 +1,16 @@
 
 package com.api.listeners;
 
+import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
 
 import org.apache.logging.log4j.Logger;
 import org.testng.IResultMap;
@@ -23,8 +27,6 @@ import com.aventstack.extentreports.Status;
 
 public class TestListener implements ITestListener {
 
-	private static final String REPORT_PATH = "logs/report.html";
-
 	private static final String EXTENT_TEST_KEY = "extentTest";
 
 	private final Logger logger = LoggerUtility.getLogger(this.getClass());
@@ -38,7 +40,11 @@ public class TestListener implements ITestListener {
 
 		logger.info("Test Context Started: {}", context.getName());
 
-		ExtentReporterUtility.setupSparkReporter(REPORT_PATH);
+		String reportOwner = context.getAllTestMethods().length == 1
+				? context.getAllTestMethods()[0].getRealClass().getSimpleName()
+				: context.getName();
+		String reportPath = ExtentReporterUtility.timestampedReportPath(reportOwner);
+		ExtentReporterUtility.setupSparkReporter(reportPath);
 
 		logger.info("Extent Report Initialized: {}", ExtentReporterUtility.getReportPath());
 	}
@@ -72,7 +78,7 @@ public class TestListener implements ITestListener {
 		 */
 		String invocationId = UUID.randomUUID().toString();
 
-		String displayName = result.getTestClass().getRealClass().getSimpleName() + " - " + methodName;
+		String displayName = displayName(result);
 
 		ExtentTest test = ExtentReporterUtility.createInvocationTest(uniqueId, invocationId, displayName);
 
@@ -106,6 +112,8 @@ public class TestListener implements ITestListener {
 
 			test.log(Status.INFO, "Test Parameters Count: " + parameters.length);
 		}
+
+		attachInputImages(result, test);
 	}
 
 	// ==========================================
@@ -257,13 +265,46 @@ public class TestListener implements ITestListener {
 
 		String invocationId = UUID.randomUUID().toString();
 
-		String displayName = result.getMethod().getMethodName();
+		String displayName = displayName(result);
 
 		ExtentTest test = ExtentReporterUtility.createInvocationTest(uniqueId, invocationId, displayName);
 
 		result.setAttribute(EXTENT_TEST_KEY, test);
+		attachInputImages(result, test);
 
 		return test;
+	}
+
+	private String displayName(ITestResult result) {
+		String method = result.getMethod().getMethodName();
+		String name = result.getTestClass().getRealClass().getSimpleName() + " - " + method;
+		String description = result.getMethod().getDescription();
+		if (description != null && description.trim().matches("(?i)^tc_[a-z0-9_-]+\\b.*")) {
+			name += " [" + description.trim().split("\\s+", 2)[0] + "]";
+		}
+		List<String> files = new ArrayList<>();
+		for (Object parameter : result.getParameters()) {
+			if (parameter instanceof File) {
+				files.add(((File) parameter).getName());
+			}
+		}
+		if (!files.isEmpty()) {
+			name += " | " + files.stream().collect(Collectors.joining(", "));
+		}
+		return name;
+	}
+
+	private void attachInputImages(ITestResult result, ExtentTest test) {
+		int position = 0;
+		for (Object parameter : result.getParameters()) {
+			if (parameter instanceof File) {
+				File file = (File) parameter;
+				position++;
+				test.info("Input file " + position + ": " + file.getName());
+				ExtentReporterUtility.addImageToReport(test, "Input " + position + ": " + file.getName(),
+						file.getPath());
+			}
+		}
 	}
 
 	// ==========================================

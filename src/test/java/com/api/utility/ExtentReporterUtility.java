@@ -2,8 +2,14 @@
 package com.api.utility;
 
 import java.io.File;
+import java.nio.file.Files;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.Base64;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
@@ -22,7 +28,11 @@ public final class ExtentReporterUtility {
     private static final String DEFAULT_PATH =
             "logs/report.html";
 
+    private static final DateTimeFormatter RUN_FOLDER_FORMAT =
+            DateTimeFormatter.ofPattern("dd-MM-yyyy_HH:mma", Locale.ROOT);
+
     private static final int MAX_LOG_LENGTH = 30000;
+    private static final long MAX_INLINE_IMAGE_BYTES = 8L * 1024 * 1024;
 
     private static final ThreadLocal<ExtentTest> currentTest =
             new ThreadLocal<>();
@@ -39,6 +49,15 @@ public final class ExtentReporterUtility {
     private ExtentReporterUtility() {
     }
 
+    /** Creates a non-overwriting report path for one TestNG class execution. */
+    public static String timestampedReportPath(String className) {
+        String safeClass = className == null || className.trim().isEmpty()
+                ? "TestExecution"
+                : className.replaceAll("[^A-Za-z0-9._-]", "_");
+        String timestamp = LocalDateTime.now(ZoneId.systemDefault()).format(RUN_FOLDER_FORMAT);
+        return "logs/reports/" + safeClass + "/" + timestamp + "/report.html";
+    }
+
     // ==========================================
     // REPORT INITIALIZATION
     // ==========================================
@@ -47,7 +66,10 @@ public final class ExtentReporterUtility {
             String path) {
 
         if (extent != null) {
-            return;
+            extent.flush();
+            createdTests.clear();
+            currentTest.remove();
+            startTime.remove();
         }
 
         String targetPath =
@@ -372,7 +394,14 @@ public final class ExtentReporterUtility {
             String title,
             String imagePath) {
 
-        ExtentTest test = getTest();
+        addImageToReport(getTest(), title, imagePath);
+    }
+
+    /** Embed an input image so an emailed HTML report remains self-contained. */
+    public static void addImageToReport(
+            ExtentTest test,
+            String title,
+            String imagePath) {
 
         if (test == null) {
             return;
@@ -398,8 +427,30 @@ public final class ExtentReporterUtility {
                 return;
             }
 
-            test.addScreenCaptureFromPath(
-                    file.getAbsolutePath(), title);
+            String name = file.getName().toLowerCase(Locale.ROOT);
+            String mimeType;
+            if (name.endsWith(".png")) {
+                mimeType = "image/png";
+            } else if (name.endsWith(".jpg") || name.endsWith(".jpeg")) {
+                mimeType = "image/jpeg";
+            } else if (name.endsWith(".gif")) {
+                mimeType = "image/gif";
+            } else if (name.endsWith(".webp")) {
+                mimeType = "image/webp";
+            } else {
+                test.info("Input file: " + file.getName() + " (preview unavailable)");
+                return;
+            }
+
+            if (file.length() == 0 || file.length() > MAX_INLINE_IMAGE_BYTES) {
+                test.warning("Image preview unavailable for " + file.getName()
+                        + " (empty or larger than 8 MB)");
+                return;
+            }
+
+            String dataUrl = "data:" + mimeType + ";base64,"
+                    + Base64.getEncoder().encodeToString(Files.readAllBytes(file.toPath()));
+            test.addScreenCaptureFromBase64String(dataUrl, title);
 
         } catch (Exception e) {
 
