@@ -86,7 +86,7 @@ public class MaskAadhaar_OCR extends BaseTest {
 		softAssert.assertAll();
 	}
 
-	@Test(description = "tc_maskaadhaar_08 - Verify upload of image without Aadhaar number", priority = 2, groups = {
+	@Test(description = "tc_maskaadhaar_08 - Verify upload of image without Aadhaar number", priority = 8, groups = {
 			"e2e", "sanity" })
 	public void verifyResponseWithNonAadhaarImage_MaskAadhaarOCR() {
 
@@ -108,7 +108,7 @@ public class MaskAadhaar_OCR extends BaseTest {
 		softAssert.assertAll();
 	}
 
-	@Test(description = "tc_maskaadhaar_10 - Verify request with empty file", priority = 3, groups = { "e2e",
+	@Test(description = "tc_maskaadhaar_10 - Verify request with empty file", priority = 10, groups = { "e2e",
 			"sanity" })
 	public void verifyResponseWithEmptyFile_MaskAadhaarOCR() {
 
@@ -130,7 +130,7 @@ public class MaskAadhaar_OCR extends BaseTest {
 		softAssert.assertAll();
 	}
 
-	@Test(description = "tc_maskaadhaar_11 - Verify upload of unsupported file format", priority = 4, groups = { "e2e",
+	@Test(description = "tc_maskaadhaar_11 - Verify upload of unsupported file format", priority = 11, groups = { "e2e",
 			"sanity" })
 	public void verifyResponseWithUnsupportedFileFormat_MaskAadhaarOCR() {
 
@@ -152,7 +152,7 @@ public class MaskAadhaar_OCR extends BaseTest {
 		softAssert.assertAll();
 	}
 
-	@Test(description = "tc_maskaadhaar_12 - Verify upload of PDF instead of image", priority = 5, groups = { "e2e",
+	@Test(description = "tc_maskaadhaar_12 - Verify upload of PDF instead of image", priority = 12, groups = { "e2e",
 			"sanity" })
 	public void verifyResponseWithPDFFileFormat_MaskAadhaarOCR() {
 
@@ -235,7 +235,7 @@ public class MaskAadhaar_OCR extends BaseTest {
 	}
 
 	
-	@Test(description = "Copyable PDF must not expose the original Aadhaar number", groups = "regression")
+	@Test(description = "tc_maskaadhaar_35 - Copyable PDF must not expose the original Aadhaar number", priority = 35, groups = "regression")
 	public void verifyCopyablePdfDoesNotExposeAadhaar() {
 		checkCopyablePdfDoesNotExposeAadhaar();
 	}
@@ -282,28 +282,37 @@ public class MaskAadhaar_OCR extends BaseTest {
 		}
 	}
 
-	@Test(description = "tc_maskaadhaar_02 - Mask poor quality Aadhaar", groups = "regression")
+	@Test(description = "tc_maskaadhaar_14 - Verify upload of blurred Aadhaar image", priority = 14, groups = "regression")
 	public void verifyPoorQualityAadhaar() {
 		verifyMaskedFixture(requiredFixture("poorQuality", "aadhaar/blurredimageaadhaar.png"));
 	}
 
-	@Test(description = "tc_maskaadhaar_03 - Mask rotated Aadhaar", groups = "regression")
+	@Test(description = "tc_maskaadhaar_17 - Verify upload of rotated Aadhaar image (90 degrees)", priority = 17, groups = "regression")
 	public void verifyRotatedAadhaar() {
 		verifyMaskedFixture(requiredFixture("rotated", "aadhaar/90degreeaadhaarimage.jpeg"));
 	}
 
-	@Test(description = "tc_maskaadhaar_04 - Mask Aadhaar in JPEG and PNG", groups = "regression")
+	@Test(description = "tc_maskaadhaar_03 - Verify masking for Aadhaar image in JPG format", priority = 3, groups = "regression")
 	public void verifyJpegAndPngAadhaar() {
 		verifyMaskedFixture(requiredFixture("jpeg", "maskaadhaar/743320961368.jpg"));
+	}
+
+	@Test(description = "tc_maskaadhaar_04 - Verify masking for Aadhaar image in JPEG format", priority = 4, groups = "regression")
+	public void verifyJpegAadhaar() {
+		verifyMaskedFixture(requiredFixture("jpeg", "maskaadhaar/743320961368.jpg"));
+	}
+
+	@Test(description = "tc_maskaadhaar_05 - Verify masking for Aadhaar image in PNG format", priority = 5, groups = "regression")
+	public void verifyPngAadhaar() {
 		verifyMaskedFixture(requiredFixture("png", "maskaadhaar/743320961368.png"));
 	}
 
-	@Test(description = "tc_maskaadhaar_05 - Reject partially masked Aadhaar", groups = "regression")
+	@Test(description = "tc_maskaadhaar_16 - Verify upload of partially visible Aadhaar card", priority = 16, groups = "regression")
 	public void verifyPartiallyMaskedAadhaar() {
 		assertRejectedFixture(requiredFixture("partial", null));
 	}
 
-	@Test(description = "tc_maskaadhaar_06 - Stored document matches processed Aadhaar", groups = "regression")
+	@Test(description = "tc_maskaadhaar_24 - Stored document matches processed Aadhaar", priority = 24, groups = "regression")
 	public void verifyProcessedAadhaarReplacedOriginal() throws Exception {
 		String storedUrl = System.getProperty("masking.stored.url");
 		if (storedUrl == null || storedUrl.trim().isEmpty()) {
@@ -330,12 +339,12 @@ public class MaskAadhaar_OCR extends BaseTest {
 		softAssert.assertAll();
 	}
 
-	@Test(description = "tc_maskaadhaar_07 - Reject password protected Aadhaar PDF", groups = "regression")
+	@Test(description = "tc_maskaadhaar_23 - Reject password protected Aadhaar PDF", priority = 23, groups = "regression")
 	public void verifyPasswordProtectedAadhaarPdf() {
 		assertRejectedFixture(requiredFixture("passwordPdf", "pdfmaskedaadhaar/fixtures/password_protected.pdf"));
 	}
 
-	@Test(description = "tc_maskaadhaar_09 - Reject corrupted Aadhaar PDF", groups = "regression")
+	@Test(description = "tc_maskaadhaar_13 - Verify upload of corrupted image file", priority = 13, groups = "regression")
 	public void verifyCorruptedAadhaarPdf() {
 		assertRejectedFixture(requiredFixture("corruptPdf", "pdfmaskedaadhaar/fixtures/corrupt.pdf"));
 	}
